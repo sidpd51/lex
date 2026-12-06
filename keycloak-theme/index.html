@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      // Apply the theme before first paint so dark mode never flashes light.
+      // The LexWorkspace app passes the user's choice as ?ui_theme=light|dark|system on the
+      // first login URL; it is saved here because later Keycloak URLs (form posts) drop it.
+      // Key and logic must match src/components/theme-provider.tsx.
+      ;(function () {
+        var key = "lexworkspace-theme"
+        var theme = "system"
+        try {
+          var fromApp = new URLSearchParams(window.location.search).get("ui_theme")
+          if (fromApp === "light" || fromApp === "dark" || fromApp === "system") {
+            localStorage.setItem(key, fromApp)
+          }
+          theme = localStorage.getItem(key) || "system"
+        } catch (e) {}
+        var dark =
+          theme === "dark" ||
+          (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches)
+        document.documentElement.classList.toggle("dark", dark)
+        document.documentElement.style.colorScheme = dark ? "dark" : "light"
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
