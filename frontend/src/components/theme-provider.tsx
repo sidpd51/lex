@@ -1,9 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
 
-export type Theme = "light" | "dark" | "system"
+import { readStoredTheme, THEME_STORAGE_KEY, type Theme } from "@/lib/theme"
 
-// Must match the inline script in index.html that applies the theme before first paint.
-export const THEME_STORAGE_KEY = "lexworkspace-theme"
+export type { Theme }
 
 type ThemeContextValue = {
   theme: Theme
@@ -11,16 +10,6 @@ type ThemeContextValue = {
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null)
-
-function readStoredTheme(): Theme {
-  try {
-    const stored = localStorage.getItem(THEME_STORAGE_KEY)
-    if (stored === "light" || stored === "dark" || stored === "system") return stored
-  } catch {
-    // Storage blocked (private mode, policies): fall back to following the OS.
-  }
-  return "system"
-}
 
 const darkQuery = () => window.matchMedia("(prefers-color-scheme: dark)")
 

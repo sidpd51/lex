@@ -1,7 +1,7 @@
 """Print an access token for the dev user, for curl:
 
-    TOKEN=$(uv run python -m devtools.dev_token)
-    curl -H "Authorization: Bearer $TOKEN" http://localhost:8000/api/v1/me
+TOKEN=$(uv run python -m devtools.dev_token)
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8000/api/v1/me
 """
 
 import sys

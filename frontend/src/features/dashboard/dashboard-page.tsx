@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
+import { WorkspacesCard } from "@/features/workspaces/workspaces-card"
 import { useMe } from "@/hooks/use-me"
 import { ApiError } from "@/lib/api"
 
@@ -127,9 +128,10 @@ export function DashboardPage() {
           {firstName ? `Welcome, ${firstName}` : "Welcome"}
         </h1>
         <p className="text-sm text-muted-foreground">
-          Workspaces, clients and matters will appear here as they're built.
+          Clients and matters will appear here as they're built.
         </p>
       </div>
+      <WorkspacesCard />
       <div className="grid gap-6 lg:grid-cols-2">
         <IdentityCard />
         <SessionCard />

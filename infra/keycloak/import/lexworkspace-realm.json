@@ -3,6 +3,7 @@
   "displayName": "LexWorkspace",
   "enabled": true,
   "organizationsEnabled": true,
+  "loginTheme": "lexworkspace",
   "sslRequired": "external",
   "registrationAllowed": true,
   "registrationEmailAsUsername": true,
@@ -21,6 +22,7 @@
       "name": "LexWorkspace Web (React SPA)",
       "description": "Public browser client. Authorization Code + PKCE only.",
       "enabled": true,
+      "baseUrl": "http://localhost:5174/",
       "protocol": "openid-connect",
       "publicClient": true,
       "standardFlowEnabled": true,
@@ -28,8 +30,12 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "frontchannelLogout": true,
-      "redirectUris": ["http://localhost:5174/auth/callback"],
-      "webOrigins": ["http://localhost:5174"],
+      "redirectUris": [
+        "http://localhost:5174/auth/callback"
+      ],
+      "webOrigins": [
+        "http://localhost:5174"
+      ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "http://localhost:5174/"

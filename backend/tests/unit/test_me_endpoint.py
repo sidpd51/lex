@@ -11,6 +11,9 @@ from app.integrations.keycloak.token_validator import (
 )
 from app.main import app
 
+# The authenticated /me path needs Postgres; it's covered in tests/integration/test_provisioning.py.
+# These cases are all rejected before the database is touched.
+
 
 class StubValidator:
     def __init__(self, result: TokenClaims | Exception) -> None:
@@ -34,21 +37,6 @@ async def client() -> AsyncIterator[AsyncClient]:
 def use_validator(stub: StubValidator) -> StubValidator:
     app.dependency_overrides[get_token_validator] = lambda: stub
     return stub
-
-
-async def test_me_returns_identity_from_token(client) -> None:
-    stub = use_validator(
-        StubValidator(TokenClaims(sub="kc-1", email="a@example.com", name="A", email_verified=True))
-    )
-    response = await client.get("/api/v1/me", headers={"Authorization": "Bearer tok"})
-    assert response.status_code == 200
-    assert response.json() == {
-        "keycloak_user_id": "kc-1",
-        "email": "a@example.com",
-        "email_verified": True,
-        "name": "A",
-    }
-    assert stub.seen == ["tok"]
 
 
 @pytest.mark.parametrize(

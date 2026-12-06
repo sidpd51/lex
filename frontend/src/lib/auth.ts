@@ -1,5 +1,7 @@
-import { WebStorageStateStore } from "oidc-client-ts"
-import type { AuthProviderProps } from "react-oidc-context"
+import { WebStorageStateStore, type SigninRedirectArgs } from "oidc-client-ts"
+import type { AuthContextProps, AuthProviderProps } from "react-oidc-context"
+
+import { readStoredTheme } from "@/lib/theme"
 
 const origin = import.meta.env.VITE_APP_ORIGIN ?? "http://localhost:5174"
 
@@ -15,4 +17,13 @@ export const oidcConfig: AuthProviderProps = {
   userStore: new WebStorageStateStore({ store: window.sessionStorage }),
   // Drop ?code=&state= from the URL once the login callback has been processed.
   onSigninCallback: () => window.history.replaceState({}, document.title, "/"),
+}
+
+/** Starts the Keycloak login, telling the login theme which colour theme the user picked here
+ * (the login pages live on Keycloak's origin, so they can't read this app's localStorage). */
+export function signIn(auth: AuthContextProps, args: SigninRedirectArgs = {}) {
+  return auth.signinRedirect({
+    ...args,
+    extraQueryParams: { ...args.extraQueryParams, ui_theme: readStoredTheme() },
+  })
 }

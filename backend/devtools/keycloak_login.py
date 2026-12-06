@@ -8,6 +8,7 @@ without enabling the password grant on any client. Never import this from `app/`
 import base64
 import hashlib
 import html
+import json
 import re
 import secrets
 from urllib.parse import parse_qs, urljoin, urlparse
@@ -20,8 +21,22 @@ from app.core.config import REPO_ROOT
 WEB_CLIENT_ID = "lexworkspace-web"
 WEB_REDIRECT_URI = "http://localhost:5174/auth/callback"
 
+# Keycloak's built-in theme renders the form server-side...
 _LOGIN_FORM = re.compile(r'<form\b[^>]*\bid="kc-form-login"[^>]*>', re.IGNORECASE)
 _ACTION = re.compile(r'\baction="([^"]+)"')
+# ...while our Keycloakify theme renders it in the browser from an embedded `kcContext` object.
+_KC_CONTEXT_LOGIN_ACTION = re.compile(r'"loginAction"\s*:\s*("(?:[^"\\]|\\.)*")')
+
+
+def _login_action_url(page: httpx.Response) -> str | None:
+    form = _LOGIN_FORM.search(page.text)
+    action = _ACTION.search(form.group(0)) if form else None
+    if action:
+        return urljoin(str(page.url), html.unescape(action.group(1)))
+    embedded = _KC_CONTEXT_LOGIN_ACTION.search(page.text)
+    if embedded:
+        return urljoin(str(page.url), json.loads(embedded.group(1)))  # decodes JS string escapes
+    return None
 
 
 class DevLoginSettings(BaseSettings):
@@ -70,17 +85,16 @@ def login(
         )
         if page.status_code != 200:
             raise LoginFailed(f"login page returned {page.status_code}: {page.text[:200]}")
-        form = _LOGIN_FORM.search(page.text)
-        action = _ACTION.search(form.group(0)) if form else None
-        if not action:
-            raise LoginFailed("could not find Keycloak login form (theme changed?)")
+        action_url = _login_action_url(page)
+        if not action_url:
+            raise LoginFailed("could not find the Keycloak login action (theme changed?)")
 
         # Keycloak marks its session cookies `Secure`. Browsers still send them to
         # http://localhost (a "potentially trustworthy" origin), but httpx's cookie jar
         # won't over plain http, so forward them explicitly. Dev-only concern.
         session_cookies = "; ".join(f"{k}={v}" for k, v in page.cookies.items())
         submitted = client.post(
-            urljoin(str(page.url), html.unescape(action.group(1))),
+            action_url,
             data={"username": username, "password": password, "credentialId": ""},
             headers={"Cookie": session_cookies},
         )

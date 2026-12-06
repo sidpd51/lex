@@ -62,6 +62,7 @@ def unverified(token: str) -> dict:
     return jwt.decode(token, options={"verify_signature": False})
 
 
+@pytest.mark.usefixtures("require_db")  # /me provisions the user in Postgres
 async def test_real_access_token_returns_keycloak_subject(client, web_tokens) -> None:
     access = web_tokens["access_token"]
     claims = unverified(access)
@@ -73,6 +74,8 @@ async def test_real_access_token_returns_keycloak_subject(client, web_tokens) ->
     body = response.json()
     assert body["keycloak_user_id"] == claims["sub"]
     assert body["email"] == settings.dev_user_email
+    # First login provisioned the application user and its personal workspace.
+    assert any(w["workspace_type"] == "PERSONAL" and w["is_owner"] for w in body["workspaces"])
 
 
 async def test_real_id_token_is_rejected(client, web_tokens) -> None:

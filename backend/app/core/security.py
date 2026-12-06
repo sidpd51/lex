@@ -12,6 +12,7 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, Request, status
 
 from app.core.config import get_settings
+from app.database.session import DbSession
 from app.integrations.keycloak.token_validator import (
     JwksCache,
     KeycloakTokenValidator,
@@ -20,6 +21,8 @@ from app.integrations.keycloak.token_validator import (
     TokenValidationError,
     http_jwks_fetcher,
 )
+from app.modules.identity.models import User, UserStatus
+from app.modules.identity.service import get_or_provision_user
 
 
 @lru_cache
@@ -66,3 +69,16 @@ async def get_token_claims(
 
 
 CurrentClaims = Annotated[TokenClaims, Depends(get_token_claims)]
+
+
+async def get_current_user(claims: CurrentClaims, session: DbSession) -> User:
+    """The application user behind the token. Created on first login, together with the user's
+    personal workspace. Suspended or deactivated accounts get 403: their token is still valid,
+    but the application has revoked access."""
+    user = await get_or_provision_user(session, claims)
+    if user.status != UserStatus.ACTIVE:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is not active")
+    return user
+
+
+CurrentUser = Annotated[User, Depends(get_current_user)]
