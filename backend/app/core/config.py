@@ -20,6 +20,19 @@ class Settings(BaseSettings):
     lex_app_password: str = ""
     lex_owner_password: str = ""
 
+    # Keycloak / OIDC. The issuer must match the `iss` claim byte for byte.
+    keycloak_issuer: str = "http://localhost:8080/realms/lexworkspace"
+    # Where the backend fetches signing keys. Defaults to the issuer's certs endpoint, but can
+    # point at an internal hostname when the API runs inside Docker.
+    keycloak_jwks_url: str | None = None
+    keycloak_audience: str = "lexworkspace-api"
+    # Only access tokens issued to these clients are accepted (`azp` claim).
+    keycloak_allowed_clients: list[str] = ["lexworkspace-web"]
+
+    @property
+    def resolved_jwks_url(self) -> str:
+        return self.keycloak_jwks_url or f"{self.keycloak_issuer}/protocol/openid-connect/certs"
+
     @property
     def app_database_url(self) -> str:
         return (

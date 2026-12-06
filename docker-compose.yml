@@ -26,8 +26,18 @@ services:
     # Pinned on purpose: Organizations behaviour changes between releases.
     image: quay.io/keycloak/keycloak:26.4.0
     restart: unless-stopped
-    command: ["start-dev"]   # dev mode only. Production needs `start` + TLS + hostname config.
+    # dev mode only. Production needs `start` + TLS + hostname config.
+    # --import-realm imports infra/keycloak/import/*.json only if the realm doesn't exist yet;
+    # to re-apply edits, delete the realm in the admin console (not the Postgres volume).
+    command: ["start-dev", "--import-realm"]
+    volumes:
+      - ./infra/keycloak/import:/opt/keycloak/data/import:ro
+      # Login theme JAR built by keycloak-theme/scripts/build-theme.sh. Restart keycloak after
+      # rebuilding. Without the JAR, Keycloak logs an error and falls back to its built-in theme.
+      - ./infra/keycloak/providers:/opt/keycloak/providers:ro
     environment:
+      # Fixes the token issuer to one URL regardless of how Keycloak is reached.
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT}
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
       KC_DB_USERNAME: keycloak

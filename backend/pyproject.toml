@@ -8,8 +8,10 @@ dependencies = [
     "fastapi>=0.165.1",
     # FastAPI 0.165 passes get_logger(version) positionally; OTel 1.46 made it keyword-only.
     # Remove this cap once FastAPI ships a fix.
+    "httpx>=0.29.0",
     "opentelemetry-api>=1.44,<1.46",
     "pydantic-settings>=2.16.4",
+    "pyjwt[crypto]>=2.15.1",
     "sqlalchemy[asyncio]>=2.1.9",
     "uvicorn[standard]>=0.55.0",
 ]
@@ -24,8 +26,10 @@ dev = [
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 pythonpath = ["."]
 testpaths = ["tests"]
+markers = ["integration: needs the local docker compose stack (Keycloak, Postgres)"]
 
 [tool.ruff]
 line-length = 100
